@@ -30,9 +30,20 @@ runs:
         # See also https://github.com/orgs/community/discussions/26325.
         COMMIT_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       run: |
+        if [[ ! "$BUILD_NUMBER_OFFSET" =~ ^-?[0-9]{1,18}$ ]]; then
+          echo "buildNumberOffset must be an integer with at most 18 digits." >&2
+          exit 1
+        fi
+
+        if [[ "$BUILD_NUMBER_OFFSET" == -* ]]; then
+          BUILD_NUMBER_OFFSET_DECIMAL=$(( 0 - 10#${BUILD_NUMBER_OFFSET#-} ))
+        else
+          BUILD_NUMBER_OFFSET_DECIMAL=$(( 10#$BUILD_NUMBER_OFFSET ))
+        fi
+
         # Remove "refs/heads/" prefix
         TRIMMED_BRANCH_NAME="${RAW_BRANCH_NAME#refs/heads/}"
         
         echo "branchName=${TRIMMED_BRANCH_NAME}" >> $GITHUB_OUTPUT
-        echo "buildNumber=$(( $BUILD_NUMBER + $BUILD_NUMBER_OFFSET ))" >> $GITHUB_OUTPUT
+        echo "buildNumber=$(( BUILD_NUMBER + BUILD_NUMBER_OFFSET_DECIMAL ))" >> $GITHUB_OUTPUT
         echo "commitSha=${COMMIT_SHA}" >> $GITHUB_OUTPUT
